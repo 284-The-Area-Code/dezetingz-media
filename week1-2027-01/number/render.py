@@ -64,7 +64,7 @@ F3=put(S3,c2a,0,240);F4=put(S4,c2b,0,150)
 F5a=put(S5,nt,20,170);F5=put(put(F5a,b1,206,523),c3,0,1420)
 seq=[(0,F1),(1.9,F2),(3.4,F3),(4.6,F4),(6.2,F5),(8.5,S6),(10,END)]
 os.makedirs('out',exist_ok=True)
-ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','v.mp4'],stdin=subprocess.PIPE)
+ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','v.mp4'],stdin=subprocess.PIPE)
 for i in range(int(DUR*FPS)): ff.stdin.write([f for t,f in seq if i/FPS>=t-1e-6][-1].tobytes())
 ff.stdin.close();ff.wait()
 cv2.imwrite('out/p1.png',np.hstack([cv2.resize(z,(540,960),interpolation=cv2.INTER_AREA) for z in (F1,F2,F3)]))
