@@ -12,12 +12,12 @@ cv2.fillPoly(gen,P([(320,860),(320,905),(520,900),(560,960),(560,1080),(690,1080
 cv2.fillPoly(core,P([(0,790),(110,795),(110,860),(260,1000),(440,950),(560,1000),(700,1100),(700,1300),(0,1330)]),1)
 cv2.ellipse(core,(470,690),(45,70),0,0,360,1,-1)
 for q in ([(520,740),(620,740),(670,900),(590,915),(530,820)],[(590,955),(670,955),(665,1050),(580,1060)],[(120,840),(250,815),(420,930),(300,985)]): cv2.fillPoly(core,P(q),1)
-ARM=P([(395,868),(421,865),(481,853),(490,836),(525,842),(505,878),(470,887),(395,886)]);cv2.fillPoly(core,ARM,1);cv2.fillPoly(gen,ARM,1)
+ARM=P([(395,868),(421,865),(476,855),(481,834),(513,838),(496,883),(470,887),(395,886)]);cv2.fillPoly(core,ARM,1);cv2.fillPoly(gen,ARM,1)
 g=np.full((h0,w0),cv2.GC_BGD,np.uint8);g[gen>0]=cv2.GC_PR_FGD;g[core>0]=cv2.GC_FGD
 cv2.grabCut(a,g,None,np.zeros((1,65)),np.zeros((1,65)),6,cv2.GC_INIT_WITH_MASK)
 fg=((g==1)|(g==3)).astype(np.uint8)
 for q in ([(262,806),(345,806),(440,845),(436,859),(400,862),(385,866),(352,864)],[(395,706),(408,706),(428,748),(440,772),(400,775)],[(524,826),(534,826),(566,868),(576,932),(566,930)],[(600,728),(640,728),(640,764),(618,742)]): cv2.fillPoly(fg,P(q),0)
-cv2.fillPoly(fg,P([(717,1176),(694,1248),(645,1291),(582,1312),(511,1326),(503,1344),(768,1344),(768,1176)]),0);cv2.circle(fg,(369,1277),104,1,-1)
+cv2.fillPoly(fg,P([(717,1176),(694,1248),(645,1291),(582,1312),(511,1326),(503,1344),(768,1344),(768,1176)]),0);cv2.fillPoly(fg,P([(517,842),(530,840),(553,850),(556,868),(552,885),(500,885)]),0);cv2.fillPoly(fg,P([(395,889),(425,890),(425,900),(408,905)]),0);cv2.circle(fg,(369,1277),104,1,-1)
 fg=cv2.morphologyEx(fg,cv2.MORPH_OPEN,np.ones((4,4),np.uint8));n,l,s,_=cv2.connectedComponentsWithStats(fg);fg=(l==1+np.argmax(s[1:,4])).astype(np.uint8)
 a2=a.copy();cv2.ellipse(a2,(680,1088),(9,15),12,0,360,(52,44,48),-1) # blank badge
 al=cv2.GaussianBlur(fg.astype(np.float32),(0,0),.8);al=np.clip((al-.25)/.6,0,1)
@@ -35,7 +35,7 @@ S1=(S1-ink*wh).clip(0,255).astype(np.uint8)
 # ---- shot 2, 5, 6
 S2,_,_=fit(cv2.imread('in/b.png'));S5,_,_=fit(cv2.imread('in/v.png'));S6,_,_=fit(cv2.imread('in/g.png'))
 # ---- shot 3: Khalil, real app screen, dashboard card removed
-k=cv2.imread('in/k.png');m=np.zeros((h0,w0),np.uint8);cv2.fillPoly(m,P([(303,697),(307,675),(331,676),(327,697)]),255);k=cv2.inpaint(k,m,4,cv2.INPAINT_TELEA)
+k=cv2.imread('in/k.png');m=np.zeros((h0,w0),np.float32);cv2.fillPoly(m,P([(303,699),(306,674),(331,675),(328,698)]),1);m=cv2.GaussianBlur(m,(0,0),.7)[...,None];k2=np.roll(k,(2,-25),(0,1));k=(k*(1-m)+k2*m).astype(np.uint8)
 scr=cv2.imread('ov/n_screen.png');gr=(k.min(2)>215).astype(np.uint8);n,l=cv2.connectedComponents(gr);mk=(l==l[850,250]).astype(np.uint8);x,y,w,h=cv2.boundingRect(mk);print('screen',x,y,w,h)
 K,sc,ox=fit(k);mk=cv2.resize(mk*255,(int(round(w0*sc)),H),interpolation=cv2.INTER_LINEAR)[:,ox:ox+W];mk=cv2.GaussianBlur(cv2.dilate(mk,np.ones((3,3),np.uint8)),(0,0),1)[...,None]/255.
 X0,Y0,w1,h1=int(x*sc-ox)-1,int(y*sc)-1,int(w*sc)+3,int(h*sc)+3;sc2=cv2.resize(scr[:int(804*h1/w1)],(w1,h1),interpolation=cv2.INTER_AREA)
