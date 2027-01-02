@@ -28,8 +28,8 @@ def park(im,cardon):
     if True:  # take the card out of the side window
         m=np.zeros(fg.shape,np.uint8);cv2.fillPoly(m,P([(1300-532,200),(1300-622,206),(1300-604,290),(1300-508,294)]),1);m=cv2.GaussianBlur(m.astype(np.float32),(0,0),2.5)[...,None];car=(car*(1-m)+np.roll(car,(8,100),(0,1))*m).astype(np.uint8)
     if cardon:  # the card lies on the dashboard, seen through the windscreen, as in shot 1
-        q_=P([(840,156),(900,173),(934,237),(870,226)]);car=np.ascontiguousarray(car);cv2.fillPoly(car,q_,(236,243,245),cv2.LINE_AA);cv2.polylines(car,q_,True,(52,40,44),4,cv2.LINE_AA)
-        cv2.line(car,(862,181),(900,191),(70,45,30),6,cv2.LINE_AA);cv2.line(car,(876,204),(914,214),(50,40,190),6,cv2.LINE_AA)
+        q_=P([(880,174),(927,201),(969,255),(918,230)]);car=np.ascontiguousarray(car);cv2.fillPoly(car,q_,(236,243,245),cv2.LINE_AA);cv2.polylines(car,q_,True,(52,40,44),3,cv2.LINE_AA)
+        cv2.line(car,(903,197),(931,214),(70,45,30),5,cv2.LINE_AA);cv2.line(car,(917,217),(945,233),(50,40,190),5,cv2.LINE_AA)
     cr=cv2.resize(car,(w,h),interpolation=cv2.INTER_AREA).astype(np.float32);cr=(cr+.9*(cr-cv2.GaussianBlur(cr,(0,0),2.2))).clip(0,255)
     al=cv2.resize(cv2.GaussianBlur(fg.astype(np.float32),(0,0),1.5),(w,h),interpolation=cv2.INTER_AREA);al=np.clip((al-.35)/.5,0,1)[...,None]
     X=int(350*sc-ox-w/2);Y=int(948*sc-625*k_)
