@@ -12,11 +12,12 @@ cv2.fillPoly(gen,P([(320,860),(320,905),(520,900),(560,960),(560,1080),(690,1080
 cv2.fillPoly(core,P([(0,790),(110,795),(110,860),(260,1000),(440,950),(560,1000),(700,1100),(700,1300),(0,1330)]),1)
 cv2.ellipse(core,(470,690),(45,70),0,0,360,1,-1)
 for q in ([(520,740),(620,740),(670,900),(590,915),(530,820)],[(590,955),(670,955),(665,1050),(580,1060)],[(120,840),(250,815),(420,930),(300,985)]): cv2.fillPoly(core,P(q),1)
+ARM=P([(395,868),(421,865),(481,853),(490,836),(525,842),(505,878),(470,887),(395,886)]);cv2.fillPoly(core,ARM,1);cv2.fillPoly(gen,ARM,1)
 g=np.full((h0,w0),cv2.GC_BGD,np.uint8);g[gen>0]=cv2.GC_PR_FGD;g[core>0]=cv2.GC_FGD
 cv2.grabCut(a,g,None,np.zeros((1,65)),np.zeros((1,65)),6,cv2.GC_INIT_WITH_MASK)
 fg=((g==1)|(g==3)).astype(np.uint8)
-for q in ([(262,806),(345,806),(425,872),(425,884),(352,866)],[(395,706),(408,706),(428,748),(440,772),(400,775)],[(524,826),(534,826),(566,868),(576,932),(566,930)],[(600,728),(640,728),(640,764),(618,742)]): cv2.fillPoly(fg,P(q),0)
-fg[1228:,702:]=0
+for q in ([(262,806),(345,806),(440,845),(436,859),(400,862),(385,866),(352,864)],[(395,706),(408,706),(428,748),(440,772),(400,775)],[(524,826),(534,826),(566,868),(576,932),(566,930)],[(600,728),(640,728),(640,764),(618,742)]): cv2.fillPoly(fg,P(q),0)
+cv2.fillPoly(fg,P([(717,1176),(694,1248),(645,1291),(582,1312),(511,1326),(503,1344),(768,1344),(768,1176)]),0);cv2.circle(fg,(369,1277),104,1,-1)
 fg=cv2.morphologyEx(fg,cv2.MORPH_OPEN,np.ones((4,4),np.uint8));n,l,s,_=cv2.connectedComponentsWithStats(fg);fg=(l==1+np.argmax(s[1:,4])).astype(np.uint8)
 a2=a.copy();cv2.ellipse(a2,(680,1088),(9,15),12,0,360,(52,44,48),-1) # blank badge
 al=cv2.GaussianBlur(fg.astype(np.float32),(0,0),.8);al=np.clip((al-.25)/.6,0,1)
@@ -25,12 +26,12 @@ am=a2[:,::-1].astype(np.float32);alm=al[:,::-1][...,None]
 sh=np.zeros((h0,w0),np.float32);cv2.fillPoly(sh,P([(70,1250),(768,1250),(768,1344),(40,1344)]),1);sh=cv2.GaussianBlur(sh,(0,0),22)[...,None]*.45
 bg=bg*(1-sh)+np.float32([70,45,50])*sh
 s1=(bg*(1-alm)+am*alm).clip(0,255).astype(np.uint8)
-card=cv2.imread('ov/n_card.png');ch,cw=card.shape[:2];Q=np.float32([(461,862),(551,878),(455,975),(382,935)])
-T=cv2.getPerspectiveTransform(np.float32([[0,0],[cw,0],[cw,ch],[0,ch]]),Q)
-ink=255-card.astype(np.float32);small=255-cv2.warpPerspective((ink-ink.min((0,1))).astype(np.uint8),T,(w0,h0),flags=cv2.INTER_AREA).astype(np.float32)
-wh=(s1.min(2)>205)[...,None] # only on white paper, so his finger stays on top
-s1=np.where(wh,s1*small/255,s1).astype(np.uint8)
-S1,_,_=fit(s1)
+S1,sc,ox=fit(s1)
+card=cv2.imread('ov/n_card.png');card=cv2.resize(card,(330,330),interpolation=cv2.INTER_AREA);Q=np.float32([(461,862),(551,878),(455,975),(382,935)])*sc-np.float32([ox,0])
+T=cv2.getPerspectiveTransform(np.float32([[0,0],[330,0],[330,330],[0,330]]),Q)
+ink=cv2.warpPerspective(np.clip(np.array([248,246,238][::-1],np.float32)-card,0,255).astype(np.float32),T,(W,H),flags=cv2.INTER_LINEAR)
+wh=cv2.GaussianBlur((S1.min(2)>205).astype(np.float32),(0,0),.8)[...,None]
+S1=(S1-ink*wh).clip(0,255).astype(np.uint8)
 # ---- shot 2, 5, 6
 S2,_,_=fit(cv2.imread('in/b.png'));S5,_,_=fit(cv2.imread('in/v.png'));S6,_,_=fit(cv2.imread('in/g.png'))
 # ---- shot 3: Khalil, real app screen, dashboard card removed
@@ -59,7 +60,7 @@ f=np.ones(260,np.float32);f[118:142]=np.linspace(1,0,24);f[142:]=0
 c2a=c2.copy();c2a[...,3]=(c2[...,3]*f[:,None]).astype(np.uint8);c2b=c2.copy();c2b[...,3]=(c2[...,3]*(1-f)[:,None]).astype(np.uint8)
 F1=put(put(S1,c0,0,190),b0,386,640)
 F2=put(S2,c1,0,190)
-F3=put(S3,c2a,0,240);F4=put(S4,c2b,0,120)
+F3=put(S3,c2a,0,240);F4=put(S4,c2b,0,150)
 F5a=put(S5,nt,20,170);F5=put(put(F5a,b1,206,523),c3,0,1420)
 seq=[(0,F1),(1.9,F2),(3.4,F3),(4.6,F4),(6.2,F5),(8.5,S6),(10,END)]
 os.makedirs('out',exist_ok=True)
@@ -68,4 +69,4 @@ for i in range(int(DUR*FPS)): ff.stdin.write([f for t,f in seq if i/FPS>=t-1e-6]
 ff.stdin.close();ff.wait()
 cv2.imwrite('out/p1.png',np.hstack([cv2.resize(z,(540,960),interpolation=cv2.INTER_AREA) for z in (F1,F2,F3)]))
 cv2.imwrite('out/p2.png',np.hstack([cv2.resize(z,(540,960),interpolation=cv2.INTER_AREA) for z in (F4,F5,S6,END)]))
-cv2.imwrite('out/p3.png',F1[780:1920])
+cv2.imwrite('out/p3.png',F1[780:1920]);cv2.imwrite('out/p4.png',np.vstack([cv2.resize(F1[1120:1420,300:820],None,fx=2,fy=2),cv2.resize(F3[900:1420,150:670],None,fx=2,fy=2)]))
