@@ -56,12 +56,11 @@ END=cv2.imread('ov/n_end.png')
 def put(im,ov,x,y):
     im=im.astype(np.float32);h,w=ov.shape[:2];x2,y2=min(W,x+w),min(H,y+h);a0=ov[:y2-y,:x2-x,3:4]/255.;im[y:y2,x:x2]=im[y:y2,x:x2]*(1-a0)+ov[:y2-y,:x2-x,:3]*a0;return im.clip(0,255).astype(np.uint8)
 c0,c1,c2,c3=[R(f'ov/n_cap{i}.png') for i in range(4)];b0,b1=R('ov/n_bub0.png'),R('ov/n_bub1.png');nt=R('ov/n_notif.png')
-f=np.ones(260,np.float32);f[118:142]=np.linspace(1,0,24);f[142:]=0
-c2a=c2.copy();c2a[...,3]=(c2[...,3]*f[:,None]).astype(np.uint8);c2b=c2.copy();c2b[...,3]=(c2[...,3]*(1-f)[:,None]).astype(np.uint8)
+c2a,c2b=R('ov/n_cap2a.png'),R('ov/n_cap2b.png')
 F1=put(put(S1,c0,0,190),b0,386,640)
 F2=put(S2,c1,0,190)
-F3=put(S3,c2a,0,240);F4=put(S4,c2b,0,150)
-F5a=put(S5,nt,20,170);F5=put(put(F5a,b1,206,523),c3,0,1420)
+F3=put(S3,c2a,0,190);F4=put(S4,c2b,0,190)
+F5a=put(S5,nt,20,170);F5=put(put(F5a,b1,166,523),c3,0,1420)
 seq=[(0,F1),(1.9,F2),(3.4,F3),(4.6,F4),(6.2,F5),(8.5,S6),(10,END)]
 os.makedirs('out',exist_ok=True)
 ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','v.mp4'],stdin=subprocess.PIPE)
