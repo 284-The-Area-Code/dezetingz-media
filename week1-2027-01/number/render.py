@@ -22,15 +22,19 @@ cv2.grabCut(C,g,None,np.zeros((1,65)),np.zeros((1,65)),5,cv2.GC_INIT_WITH_MASK);
 cv2.fillPoly(fg,P([(330,0),(545,0),(545,74),(470,112),(400,150),(345,188),(325,198)]),0);fg[460:500,:36]=0
 H4=np.zeros_like(fg);cv2.fillPoly(H4,P([(60,380),(95,325),(150,314),(158,330),(140,370),(90,386)]),1);fg|=H4;cv2.fillPoly(fg,P([(600,110),(790,110),(790,130),(600,130)]),1)
 fg=cv2.morphologyEx(fg,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)));n,l,st,_=cv2.connectedComponentsWithStats(fg);fg=(l==1+np.argmax(st[1:,4])).astype(np.uint8)
-C=C[:,::-1];fg=fg[:,::-1]
+fg=(cv2.GaussianBlur(fg.astype(np.float32),(0,0),7)>.5).astype(np.uint8);C=C[:,::-1];fg=fg[:,::-1]
 def park(im,cardon):
     im=im.astype(np.float32);S=1.8;k_=S*sc/4;w,h=int(1300*k_),int(680*k_);car=C.copy()
-    if not cardon:
+    if True:  # take the card out of the side window
         m=np.zeros(fg.shape,np.uint8);cv2.fillPoly(m,P([(1300-532,200),(1300-622,206),(1300-604,290),(1300-508,294)]),1);m=cv2.GaussianBlur(m.astype(np.float32),(0,0),2.5)[...,None];car=(car*(1-m)+np.roll(car,(8,100),(0,1))*m).astype(np.uint8)
+    if cardon:  # the card lies on the dashboard, seen through the windscreen, as in shot 1
+        q_=P([(840,156),(900,173),(934,237),(870,226)]);car=np.ascontiguousarray(car);cv2.fillPoly(car,q_,(236,243,245),cv2.LINE_AA);cv2.polylines(car,q_,True,(52,40,44),4,cv2.LINE_AA)
+        cv2.line(car,(862,181),(900,191),(70,45,30),6,cv2.LINE_AA);cv2.line(car,(876,204),(914,214),(50,40,190),6,cv2.LINE_AA)
     cr=cv2.resize(car,(w,h),interpolation=cv2.INTER_AREA).astype(np.float32);cr=(cr+.9*(cr-cv2.GaussianBlur(cr,(0,0),2.2))).clip(0,255)
     al=cv2.resize(cv2.GaussianBlur(fg.astype(np.float32),(0,0),1.5),(w,h),interpolation=cv2.INTER_AREA);al=np.clip((al-.35)/.5,0,1)[...,None]
     X=int(350*sc-ox-w/2);Y=int(948*sc-625*k_)
     sh=np.zeros((H,W),np.float32);yb=Y+int(600*k_);cv2.ellipse(sh,(X+w//2,yb),(int(w*.5),int(h*.085)),0,0,360,1,-1);sh=cv2.GaussianBlur(sh,(0,0),9)[...,None]*.5
+    u=np.zeros((H,W),np.float32);cv2.fillPoly(u,P([(X+int(x*k_),Y+int(y*k_)) for x,y in ((120,500),(1190,500),(1170,612),(150,612))]),1);sh=np.maximum(sh,cv2.GaussianBlur(u,(0,0),6)[...,None]*.78)
     im=im*(1-sh)+np.float32([62,42,48])*sh
     x0=max(X,0);x1=min(X+w,W);A=al[:,x0-X:x1-X];im[Y:Y+h,x0:x1]=im[Y:Y+h,x0:x1]*(1-A)+cr[:,x0-X:x1-X]*A
     return im.clip(0,255).astype(np.uint8)
